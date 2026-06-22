@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>연마 시뮬레이션</title>
+<style>
+body{
+    background:#222;
+    color:white;
+    font-family:sans-serif;
+    text-align:center;
+}
+img{
+    width:280px;
+    margin:20px;
+}
+.slot{
+    width:420px;
+    max-width:90%;
+    margin:10px auto;
+    padding:12px;
+    background:#333;
+    border:2px solid #555;
+    border-radius:10px;
+}
+label{margin-left:10px;}
+button{
+    padding:10px 20px;
+    font-size:20px;
+    cursor:pointer;
+    margin:15px;
+}
+.gold{color:gold;font-weight:bold;}
+.stone{color:#4aa3ff;font-weight:bold;}
+.pearl{color:#d8b4ff;font-weight:bold;}
+
+.common{
+    color:white;
+}
+
+.rare{
+    color:#66aaff;
+}
+
+.epic{
+    color:#c266ff;
+}
+
+.legend{
+    color:gold;
+}
+
+.best{
+    color:#ff4444;
+    font-weight:bold;
+    text-shadow:0 0 8px #ff4444;
+}
+</style>
+</head>
+<body>
+
+<h1>연마 시뮬레이션</h1>
+
+<img src="20.png" alt="낚싯대">
+
+<div class="slot">
+    <div id="slot1">1슬롯 : 비어 있음</div>
+    <label><input type="checkbox" id="lock1"> 🔒 잠금</label>
+</div>
+
+<div class="slot">
+    <div id="slot2">2슬롯 : 비어 있음</div>
+    <label><input type="checkbox" id="lock2"> 🔒 잠금</label>
+</div>
+
+<div class="slot">
+    <div id="slot3">3슬롯 : 비어 있음</div>
+    <label><input type="checkbox" id="lock3"> 🔒 잠금</label>
+</div>
+
+<button onclick="refine()">연마하기</button>
+
+<h3>연마 횟수 : <span id="count">0</span></h3>
+
+<h2>총 사용 재료</h2>
+<div class="gold">골드 : <span id="gold">0</span></div>
+<div class="stone">해신석 : <span id="stone">0</span></div>
+<div class="pearl">진주 : <span id="pearl">0</span></div>
+
+<button onclick="resetData()">초기화</button>
+
+<script>
+let count=0;
+let totalGold=0;
+let totalStone=0;
+let totalPearl=0;
+
+function isBestOption(slot, text){
+
+    // 1슬롯 종결
+    if(slot === 1){
+        return (
+            text.includes("+3%") ||
+            text.includes("+0.12") ||
+            text.includes("-0.5초")
+        );
+    }
+
+    // 2슬롯 종결
+    if(slot === 2){
+        return (
+            text.includes("+4%") ||
+            text.includes("+0.16") ||
+            text.includes("+15회")
+        );
+    }
+
+    // 3슬롯 종결
+    if(slot === 3){
+        return (
+            text.includes("+5%") ||
+            text.includes("+0.20") ||
+            text.includes("+30회")
+        );
+    }
+
+    return false;
+}
+
+const common=[
+"판매 보너스",
+"상급 확률",
+"희귀 확률",
+"대어 확률",
+"최대 크기 확률",
+"레이드 피해량"
+];
+
+function tier(slot){
+    const r=Math.random()*100;
+
+    if(slot===1){
+        if(r<70) return 1;
+        if(r<90) return 2;
+        return 3;
+    }
+
+    if(slot===2){
+        if(r<70) return 2;
+        if(r<90) return 3;
+        return 4;
+    }
+
+    if(r<70) return 3;
+    if(r<90) return 4;
+    return 5;
+}
+
+function commonOption(name,t){
+    if(name==="최대 크기 확률"){
+        return `${name} +${(t*0.04).toFixed(2)}`;
+    }
+    return `${name} +${t}%`;
+}
+
+function exclusive(slot){
+    const r=Math.random()*100;
+
+    if(slot===1){
+        if(r<70) return "낚시 쿨타임 감소 -0.1초";
+        if(r<90) return "낚시 쿨타임 감소 -0.3초";
+        return "낚시 쿨타임 감소 -0.5초";
+    }
+
+    if(slot===2){
+        if(r<70) return "대결 횟수 증가 +5회";
+        if(r<90) return "대결 횟수 증가 +10회";
+        return "대결 횟수 증가 +15회";
+    }
+
+    if(r<70) return "일일 낚시 한도 증가 +10회";
+    if(r<90) return "일일 낚시 한도 증가 +20회";
+    return "일일 낚시 한도 증가 +30회";
+}
+
+function makeSlot(slot){
+    const pick=Math.floor(Math.random()*7);
+
+    if(pick===6) return exclusive(slot);
+
+    return commonOption(common[pick], tier(slot));
+}
+
+function refine(){
+
+    const locks=[
+        document.getElementById("lock1").checked,
+        document.getElementById("lock2").checked,
+        document.getElementById("lock3").checked
+    ];
+
+    const lockCount=locks.filter(v=>v).length;
+
+    if(lockCount===3){
+        alert("슬롯 3개를 모두 잠글 수는 없습니다.");
+        return;
+    }
+
+    if(lockCount===0){
+        totalGold+=100000;
+        totalStone+=10;
+    }
+    else if(lockCount===1){
+        totalGold+=200000;
+        totalStone+=10;
+        totalPearl+=20;
+    }
+    else{
+        totalGold+=400000;
+        totalStone+=10;
+        totalPearl+=50;
+    }
+
+if(!locks[0]){
+
+    let current =
+        document.getElementById("slot1")
+        .textContent.replace("1슬롯 : ","");
+
+    let result;
+
+    do{
+        result = makeSlot(1);
+    }
+    while(result === current);
+
+    document.getElementById("slot1").innerHTML =
+        isBestOption(1, result)
+        ? `1슬롯 : <span class="best">${result}</span>`
+        : `1슬롯 : ${result}`;
+}
+
+if(!locks[1]){
+
+    let current =
+        document.getElementById("slot2")
+        .textContent.replace("2슬롯 : ","");
+
+    let result;
+
+    do{
+        result = makeSlot(2);
+    }
+    while(result === current);
+
+    document.getElementById("slot2").innerHTML =
+        isBestOption(2, result)
+        ? `2슬롯 : <span class="best">${result}</span>`
+        : `2슬롯 : ${result}`;
+}
+
+if(!locks[2]){
+
+    let current =
+        document.getElementById("slot3")
+        .textContent.replace("3슬롯 : ","");
+
+    let result;
+
+    do{
+        result = makeSlot(3);
+    }
+    while(result === current);
+
+    document.getElementById("slot3").innerHTML =
+        isBestOption(3, result)
+        ? `3슬롯 : <span class="best">${result}</span>`
+        : `3슬롯 : ${result}`;
+}
+
+    count++;
+
+    document.getElementById("count").textContent=count;
+    document.getElementById("gold").textContent=totalGold.toLocaleString();
+    document.getElementById("stone").textContent=totalStone.toLocaleString();
+    document.getElementById("pearl").textContent=totalPearl.toLocaleString();
+}
+
+function resetData(){
+
+    if(!confirm("모든 기록을 초기화할까요?")) return;
+
+    count=0;
+    totalGold=0;
+    totalStone=0;
+    totalPearl=0;
+
+    document.getElementById("slot1").textContent =
+        "1슬롯 : 비어 있음";
+
+    document.getElementById("slot2").textContent =
+        "2슬롯 : 비어 있음";
+
+    document.getElementById("slot3").textContent =
+        "3슬롯 : 비어 있음";
+
+    document.getElementById("count").textContent=0;
+    document.getElementById("gold").textContent=0;
+    document.getElementById("stone").textContent=0;
+    document.getElementById("pearl").textContent=0;
+
+    document.getElementById("lock1").checked=false;
+    document.getElementById("lock2").checked=false;
+    document.getElementById("lock3").checked=false;
+}
+</script>
+
+</body>
+</html>
